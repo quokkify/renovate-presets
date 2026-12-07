@@ -59,6 +59,11 @@
       "automerge": true
     },
     {
+      "description": "Do not hold a digest update forever when Renovate has no publish date for it: merge it once required checks pass. Where a date exists, the release-age wait still applies",
+      "matchUpdateTypes": ["digest"],
+      "minimumReleaseAgeBehaviour": "timestamp-optional"
+    },
+    {
       "description": "Merge lock-file maintenance without dashboard approval only as a PR after required checks pass",
       "matchUpdateTypes": ["lockFileMaintenance"],
       "dependencyDashboardApproval": false,

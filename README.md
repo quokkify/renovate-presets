@@ -52,8 +52,9 @@ Promotion order: merge and validate a change, observe selected pilot repositorie
 using the unpinned default-branch form, publish a release, then open updates to
 the stable consumers' explicit tags. Do not point stable consumers at an older
 release just to introduce pinning: it may omit the fixes being promoted.
-Changing a stable consumer's tag remains a reviewable configuration update;
-leave only the selected pilots following `main`.
+Renovate opens the tag change as a pull request: a non-major one merges by itself
+once the consumer's required checks pass, and a major one waits for approval.
+Leave only the selected pilots following `main`.
 
 ## Available presets
 
@@ -61,7 +62,7 @@ leave only the selected pilots following `main`.
 
 | Preset | Path | Description |
 |---|---|---|
-| Base | `presets/base` | `config:best-practices` wrapper with `deps(<manager>)` semantic commit titles (for example `deps(github-actions)`, `deps(npm)`); custom regex managers use the lowercase dependency name without its organization, e.g. `deps(python)` or `deps(ci-kit)`, labels, security updates, automatic patch/minor/digest merges after 3 days of release stability using the squash strategy (non-major updates of `dev.quokkify*` Maven artifacts and `quokkify/*` GitHub repositories merge without the 3-day wait), and checked PR automerge for lock-file maintenance; major updates remain manual; disables Renovate's built-in Copier updates |
+| Base | `presets/base` | `config:best-practices` wrapper with `deps(<manager>)` semantic commit titles (for example `deps(github-actions)`, `deps(npm)`); custom regex managers use the lowercase dependency name without its organization, e.g. `deps(python)` or `deps(ci-kit)`, labels, security updates, automatic patch/minor/digest merges after 3 days of release stability (non-major updates of `dev.quokkify*` Maven artifacts and `quokkify/*` GitHub repositories merge without the 3-day wait), digest updates without a publish date merging once checks pass, checked PR automerge for lock-file maintenance, and the squash strategy for every Renovate automerge; major updates remain manual; disables Renovate's built-in Copier updates |
 
 The base preset keeps `semanticCommitType: "deps"` as the default configuration and also extends Renovate's `:semanticCommitTypeAll(deps)` preset. The latter applies `deps` to every dependency update type, including production Maven/Gradle updates that Renovate otherwise classifies as `fix`; the explicit default remains for compatibility with consumers that override or inspect the base settings.
 
@@ -103,12 +104,13 @@ For GitHub Actions `uses-with` dependencies named `java-jdk`, major updates requ
 
 | Preset | Path | Description |
 |---|---|---|
-| Supply chain | `presets/hardening/supply-chain` | Lengthens the release-age wait to 7 days for updates that execute in CI or builds, releases digest updates that carry no publish date, and opens vulnerability fixes immediately without the release-age wait or concurrency caps. Ordinary library updates keep the 3-day base wait. |
+| Supply chain | `presets/hardening/supply-chain` | Lengthens the release-age wait to 7 days for updates that execute in CI or builds, and opens vulnerability fixes immediately without the release-age wait or concurrency caps. Ordinary library updates keep the 3-day base wait. |
 
 No existing preset extends it. Add it **last**, after every preset it hardens: it only
 appends package rules, and Renovate applies later rules over earlier ones, so a
-preset listed after it (for example `docker/default`, whose runtime-image rules set
-`automerge: true`) would restore the 3-day wait.
+preset listed after it would restore the 3-day wait: every `*/default` preset
+(for example `docker/default`) extends base, so listing one after hardening applies
+base's 3-day rule again after the 7-day rules.
 
 ```json
 {
@@ -135,10 +137,18 @@ Effective behaviour on top of the base preset:
   preset. The transitive versions it pulls in pass no release-age check, because
   they are not updated one dependency at a time.
 - **Digests with no publish date** (GHCR, Quay, some action digests) merge once
-  checks pass. This is the one place the 7-day wait does not hold; where a registry
-  returns a date, the wait applies.
-- **Own packages merge with no wait**, including own GitHub Actions and the own
-  Gradle plugin.
+  checks pass; base releases them, and hardening inherits that. Under hardening,
+  these do not wait 7 days: digests without a publish date, own packages
+  (non-major), vulnerability fixes and lock-file maintenance.
+- **Version updates without a publish date.** A patch or minor update from a
+  registry that gives Renovate no publish date (for example a GHCR or Quay tag) does
+  not merge by itself; it stays under "Pending Status Checks" on the Dependency
+  Dashboard until someone releases it there.
+- **Own packages merge with no wait**, for non-major updates only; majors stay
+  manual. This includes own GitHub Actions and the own Gradle plugin. `dev.quokkify`
+  coordinates match on any Maven registry the build declares, and any subgroup
+  matches, so the group must stay under the organisation's control. Tag pins of this
+  preset repository in a consumer's Renovate config are own packages too.
 - **Vulnerability fixes open at once.** `vulnerabilityAlerts` sets
   `prCreation: immediate`, `dependencyDashboardApproval: false`,
   `minimumReleaseAge: null` and `schedule: []`, and lifts the concurrency caps with

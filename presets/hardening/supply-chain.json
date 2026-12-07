@@ -1,6 +1,6 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
-  "description": "Opt-in supply-chain hardening module. Extend it LAST, after the base or */default presets it hardens: it lengthens the release-age wait for updates that execute in CI or the build, and opens vulnerability fixes immediately. It only appends packageRules and vulnerabilityAlerts settings and does not extend any other preset.",
+  "description": "Opt-in supply-chain hardening module. Extend it LAST, after the base or */default presets it hardens: it lengthens the release-age wait for updates that execute in CI or the build (own packages are exempt), and opens vulnerability fixes immediately. It only appends packageRules and vulnerabilityAlerts settings and does not extend any other preset.",
   "vulnerabilityAlerts": {
     "dependencyDashboardApproval": false,
     "prCreation": "immediate",
@@ -13,29 +13,28 @@
     {
       "description": "Wait 7 days before merging GitHub Actions, Gradle wrapper or custom regex tool pins: they execute in CI and build environments",
       "matchManagers": ["github-actions", "gradle-wrapper", "custom.regex"],
+      "matchUpdateTypes": ["patch", "minor", "digest"],
       "minimumReleaseAge": "7 days"
     },
     {
       "description": "Wait 7 days before merging container images (Dockerfile and docker-compose base images, CI service and job images): they execute as the runtime of the build or service",
       "matchDatasources": ["docker"],
+      "matchUpdateTypes": ["patch", "minor", "digest"],
       "minimumReleaseAge": "7 days"
     },
     {
       "description": "Wait 7 days before merging Gradle plugins: they run inside the build with full access to sources and credentials",
       "matchManagers": ["gradle"],
       "matchDepTypes": ["plugin"],
+      "matchUpdateTypes": ["patch", "minor", "digest"],
       "minimumReleaseAge": "7 days"
     },
     {
       "description": "Wait 7 days before merging Maven build plugins and extensions: they run inside the build with full access to sources and credentials",
       "matchManagers": ["maven"],
       "matchDepTypes": ["build"],
+      "matchUpdateTypes": ["patch", "minor", "digest"],
       "minimumReleaseAge": "7 days"
-    },
-    {
-      "description": "Do not hold a digest update forever when its registry returns no publish date (GHCR, Quay, some action digests): merge it once required checks pass. Where a date exists, the release-age wait still applies",
-      "matchUpdateTypes": ["digest"],
-      "minimumReleaseAgeBehaviour": "timestamp-optional"
     },
     {
       "description": "Merge non-major updates of quokkify's own Maven artifacts and GitHub repositories as soon as required checks pass, with no release-age wait; majors keep manual approval",

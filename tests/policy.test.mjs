@@ -398,9 +398,34 @@ test('opt-in hardening must come after the presets it hardens', { timeout: 30_00
   const misordered = await resolve(['hardening/supply-chain', 'docker/default']);
   const postgres = dependency('docker-compose', 'postgres', 'patch', { datasource: 'docker' });
   assert.equal((await effective(misordered, postgres)).minimumReleaseAge, '3 days',
-    'A later docker/default rule restores the 3-day wait; document the order');
+    'Every */default preset extends base, so listing one after hardening re-applies base\'s 3-day rule after the 7-day rules; document the order');
   const ordered = await resolve(['docker/default', 'hardening/supply-chain']);
   assert.equal((await effective(ordered, postgres)).minimumReleaseAge, '7 days');
+});
+
+test('base releases a digest update that has no publish date, without weakening patch and minor updates', { timeout: 30_000 }, async () => {
+  const config = withDefaults(await resolve(['base']));
+  const digest = await effective(config, dependency('npm', 'react', 'digest'));
+  assert.equal(digest.minimumReleaseAgeBehaviour, 'timestamp-optional');
+  assert.equal(digest.minimumReleaseAge, '3 days');
+  assert.equal(digest.automerge, true);
+  const patch = await effective(config, dependency('npm', 'react', 'patch'));
+  assert.notEqual(patch.minimumReleaseAgeBehaviour, 'timestamp-optional');
+});
+
+test('opt-in hardening scopes the 7-day wait to patch, minor and digest updates', { timeout: 30_000 }, async () => {
+  const config = withDefaults(await resolve(['base', 'hardening/supply-chain']));
+  const action = ['github-actions', 'actions/checkout'];
+  const cases = [
+    [...action, 'major'],
+    [...action, 'pinDigest'],
+    ['dockerfile', 'eclipse-temurin', 'major', { datasource: 'docker' }],
+  ];
+  for (const [manager, name, update, extra] of cases) {
+    const result = await effective(config, dependency(manager, name, update, extra));
+    assert.notEqual(result.minimumReleaseAge, '7 days', `${manager} ${name} ${update} must not get the 7-day wait`);
+    assert.notEqual(result.automerge, true, `${manager} ${name} ${update} must not automerge`);
+  }
 });
 
 // Renovate always processes vulnerability branches before all others (sortBranches),
