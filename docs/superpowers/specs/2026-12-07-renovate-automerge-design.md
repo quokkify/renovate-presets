@@ -106,6 +106,7 @@ Written first, then the JSON:
 - "hardening must come after the presets it hardens": assert on the 7-day wait instead of
   `automerge === false`.
 - New: digest updates resolve `minimumReleaseAgeBehaviour === 'timestamp-optional'`.
+- New: every composition resolves `automergeStrategy === 'squash'`.
 - New: `dev.quokkify:q4j-core` (gradle), `dev.quokkify.archgate:*` (gradle plugin) and
   `quokkify/allure-report-action` (github-actions) non-major resolve to
   `automerge === true` and no release age, under base alone and under every hardening
@@ -137,11 +138,17 @@ Written first, then the JSON:
 
 ## Interaction with the dev → main release flow
 
-Independent of it, with one shared point: most consumers reference these presets without
-a tag, and Renovate reads an untagged preset from the default branch. Once
-`renovate-presets` makes `dev` its default branch, untagged consumers would read
-unreleased presets. The release-flow design decides how consumers reference presets;
-this change can ship before or after it.
+Independent of it; it can ship before or after. Two shared points:
+
+- **Squash on `dev`.** The release flow lets `dev` accept merge commits (the back-merge
+  needs them). Add `"automergeStrategy": "squash"` to `presets/base.json` so every
+  dependency update stays one `deps(...)` commit, which is what version calculation and
+  release notes read. It is harmless today, when most repositories only allow squash.
+- **Untagged presets follow the default branch.** Most consumers reference these presets
+  without a tag, and Renovate reads an untagged preset from the default branch. After
+  `renovate-presets` moves to the release flow that branch is `dev`. Consumers already
+  read merged-but-unreleased presets from `main` today, so the meaning does not change;
+  the canary step below matters as much as before.
 
 ## Left to the builder
 
