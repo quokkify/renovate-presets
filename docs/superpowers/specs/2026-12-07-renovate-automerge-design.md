@@ -1,6 +1,6 @@
 # Renovate: merge non-major updates without the owner
 
-Date: 2026-12-07. Status: draft, waiting for owner approval.
+Date: 2026-12-07. Status: approved by the owner.
 
 ## Intent
 
