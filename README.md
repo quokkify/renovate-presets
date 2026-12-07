@@ -91,7 +91,7 @@ For GitHub Actions `uses-with` dependencies named `java-jdk`, major updates requ
 
 | Preset | Path | Description |
 |---|---|---|
-| Default | `presets/docker/default` | Composable: groups Dockerfile and docker-compose non-major/digest updates into one `docker images` PR, and gives `postgres`, `python`, `node` and `nginx` their own PR each (does not restrict managers). Automerge is not isolated to those four images: every Docker non-major/digest update, grouped or not, automerges after the base preset's 3-day stability gate. To keep image updates out of automerge, add [`hardening/supply-chain`](#supply-chain-hardening-opt-in). |
+| Default | `presets/docker/default` | Composable: groups Dockerfile and docker-compose non-major/digest updates into one `docker images` PR, and gives `postgres`, `python`, `node` and `nginx` their own PR each (does not restrict managers). Automerge is not isolated to those four images: every Docker non-major/digest update, grouped or not, automerges after the base preset's 3-day stability gate. To make image updates wait 7 days, add [`hardening/supply-chain`](#supply-chain-hardening-opt-in). |
 
 ### npm / JS / TS
 
@@ -103,12 +103,12 @@ For GitHub Actions `uses-with` dependencies named `java-jdk`, major updates requ
 
 | Preset | Path | Description |
 |---|---|---|
-| Supply chain | `presets/hardening/supply-chain` | Turns automerge off for updates that execute in CI or builds, keeps lock-file maintenance as a reviewed PR, and opens vulnerability fixes immediately without the release-age wait or concurrency caps. Ordinary library updates keep the base automerge. |
+| Supply chain | `presets/hardening/supply-chain` | Lengthens the release-age wait to 7 days for updates that execute in CI or builds, releases digest updates that carry no publish date, and opens vulnerability fixes immediately without the release-age wait or concurrency caps. Ordinary library updates keep the 3-day base wait. |
 
 No existing preset extends it. Add it **last**, after every preset it hardens: it only
 appends package rules, and Renovate applies later rules over earlier ones, so a
 preset listed after it (for example `docker/default`, whose runtime-image rules set
-`automerge: true`) would switch automerge back on.
+`automerge: true`) would restore the 3-day wait.
 
 ```json
 {
@@ -123,19 +123,22 @@ preset listed after it (for example `docker/default`, whose runtime-image rules 
 
 Effective behaviour on top of the base preset:
 
-- **No automerge** for GitHub Actions (including workflow container and service
+- **A 7-day wait** for GitHub Actions (including workflow container and service
   images), all Docker images (`docker` datasource, which covers Dockerfile and
   docker-compose images), the Gradle wrapper, Gradle plugins (`depType: plugin`),
   Maven `depType: build` (build plugins and extensions, plus anything else Renovate
   extracts from `<build>`/`<reporting>`) and `custom.regex` tool
-  pins. Their non-major PRs still open without dashboard approval after the 3-day
-  stability gate; a human merges them. Majors stay manual as in the base preset.
-- **Lock-file maintenance is not automerged.** `config:best-practices` enables it
-  weekly (`:maintainLockFilesWeekly`), and base automerges it with no
-  `minimumReleaseAge` (the base 3-day rule matches only patch, minor and digest).
-  A lock-file refresh can pull in transitive versions published minutes earlier, and
-  those versions do not pass through Renovate's per-dependency release-age check, so
-  a human review before merging is the reliable control.
+  pins. Their non-major PRs still open without dashboard approval and merge
+  themselves once the 7-day release-age wait and required checks pass. Majors stay
+  manual as in the base preset.
+- **Lock-file maintenance** merges as a PR after required checks, as in the base
+  preset. The transitive versions it pulls in pass no release-age check, because
+  they are not updated one dependency at a time.
+- **Digests with no publish date** (GHCR, Quay, some action digests) merge once
+  checks pass. This is the one place the 7-day wait does not hold; where a registry
+  returns a date, the wait applies.
+- **Own packages merge with no wait**, including own GitHub Actions and the own
+  Gradle plugin.
 - **Vulnerability fixes open at once.** `vulnerabilityAlerts` sets
   `prCreation: immediate`, `dependencyDashboardApproval: false`,
   `minimumReleaseAge: null` and `schedule: []`, and lifts the concurrency caps with
@@ -143,8 +146,8 @@ Effective behaviour on top of the base preset:
   applies these as forced settings after every package rule, counts vulnerability
   branches against a budget separate from ordinary updates, never applies
   `prHourlyLimit` to them, and always processes them before other branches. Automerge
-  is not forced: a fix for an execution-sensitive dependency or a major fix still
-  waits for review, while a library patch fix automerges on green checks.
+  is not forced: a major fix still waits for review; every non-major fix merges on
+  green checks.
   **This is a deliberate reversal of base, not a refinement:** base holds every
   vulnerability PR for Dependency Dashboard approval (`prCreation: "approval"`) and
   caps vulnerability branches at 3; this preset removes both. The gain is that fixes
@@ -200,9 +203,9 @@ No existing preset extends it. Add it **last**, after `python/default` or
    After merging, read the Dependency Dashboard and the Renovate job log of the next
    run to confirm the preset resolved and the expected branches were planned.
 3. Watch one full update cycle (at least a week, so the Monday GitHub Actions
-   schedule and the 3-day stability gate both elapse): confirm that execution-sensitive
-   PRs open without automerging, library PRs still automerge, and grouped stacks
-   arrive in one branch.
+   schedule and the 7-day wait both elapse): confirm that execution-sensitive PRs show
+   a pending 7-day release-age check and merge after it, library PRs still automerge,
+   and grouped stacks arrive in one branch.
 4. Roll out to the remaining repositories one PR each, preferably pinned to the
    release tag that contains the preset. Revert is removing the `extends` entry.
 
@@ -291,12 +294,14 @@ patch/minor/digest stability gate, lock-file maintenance, toolkit-owned workflow
 and Copier exclusions, and every ordering of Docker/npm/Gradle/GitHub Actions
 presets. A mutation test verifies that the original broad GitHub Actions
 automerge override breaks the contract. The opt-in presets are tested composed
-after the existing ones: execution-sensitive updates, lock-file maintenance and
-library updates under `hardening/supply-chain`, vulnerability fixes built with
+after the existing ones: the 7-day wait for execution-sensitive updates, dateless
+digests, own packages, lock-file maintenance and library updates under
+`hardening/supply-chain`, vulnerability fixes built with
 Renovate's own vulnerability package-rule generator, the effect of listing the
 preset too early, and branch names computed by Renovate's branch-name generator for
 the ReportPortal and Django groups. A guard test fails if any existing preset starts
-extending an opt-in preset. These are configuration-policy tests;
+extending an opt-in preset, and another fails if the own-package rule in base and in
+hardening are not identical. These are configuration-policy tests;
 required-check enforcement and actual merge execution remain platform concerns.
 The graph tests also verify tag inheritance through every shipped preset and
 continued unpinned pilot resolution. The filename gate reads Git's tracked index,

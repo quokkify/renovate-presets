@@ -325,6 +325,13 @@ test('existing presets never pull in the opt-in hardening or grouping presets', 
   }
 });
 
+test('the own-package rule is the last rule of base and of hardening, and both copies are identical', () => {
+  const last = (file) => JSON.parse(readFileSync(path.join(root, file), 'utf8')).packageRules.at(-1);
+  const baseRule = last('presets/base.json');
+  assert.deepEqual(baseRule.matchPackageNames, ['/^dev\\.quokkify(\\.|:)/', '/^quokkify\\//']);
+  assert.deepEqual(last('presets/hardening/supply-chain.json'), baseRule);
+});
+
 const sensitive = [
   ['github-actions', 'actions/checkout', 'digest'],
   ['github-actions', 'actions/setup-java', 'minor'],
@@ -344,7 +351,7 @@ const libraries = [
   ['pip_requirements', 'requests', 'minor', { datasource: 'pypi' }],
 ];
 
-test('opt-in hardening stops automerge for execution-sensitive updates and keeps library automerge', { timeout: 120_000 }, async (t) => {
+test('opt-in hardening lengthens the wait for execution-sensitive updates and keeps library automerge', { timeout: 120_000 }, async (t) => {
   for (const presets of [
     ['base', 'hardening/supply-chain'],
     ['gradle/default', 'docker/default', 'npm/default', 'github-actions/default', 'python/default', 'hardening/supply-chain'],
@@ -354,9 +361,11 @@ test('opt-in hardening stops automerge for execution-sensitive updates and keeps
       const config = withDefaults(await resolve(presets));
       for (const [manager, name, update, extra] of sensitive) {
         const result = await effective(config, dependency(manager, name, update, extra));
-        assert.equal(result.automerge, false, `${manager} ${name} ${update} must wait for review`);
-        assert.equal(result.dependencyDashboardApproval, false, `${manager} ${name} ${update} PR must still open`);
-        assert.equal(result.minimumReleaseAge, '3 days');
+        assert.equal(result.automerge, true, `${manager} ${name} ${update} must merge itself`);
+        assert.equal(result.dependencyDashboardApproval, false);
+        assert.equal(result.minimumReleaseAge, '7 days', `${manager} ${name} ${update} must wait 7 days`);
+        assert.equal(result.minimumReleaseAgeBehaviour,
+          update === 'digest' ? 'timestamp-optional' : 'timestamp-required');
         manualMajor(await effective(config, dependency(manager, name, 'major', extra)));
       }
       for (const [manager, name, update, extra] of libraries) {
@@ -364,18 +373,34 @@ test('opt-in hardening stops automerge for execution-sensitive updates and keeps
         manualMajor(await effective(config, dependency(manager, name, 'major', extra)));
       }
       const lockfile = await effective(config, dependency('npm', 'lockfile', 'lockFileMaintenance'));
-      assert.equal(lockfile.automerge, false, 'Lock-file maintenance must wait for review');
-      assert.equal(lockfile.dependencyDashboardApproval, false, 'Lock-file maintenance PR must still open');
+      assert.equal(lockfile.automerge, true);
+      assert.equal(lockfile.dependencyDashboardApproval, false);
+      assert.equal(lockfile.automergeType, 'pr');
+      assert.equal(lockfile.platformAutomerge, true);
+      assert.equal(config.automergeStrategy, 'squash');
+      assert.equal((await effective(config, dependency('npm', 'react', 'digest'))).minimumReleaseAgeBehaviour,
+        'timestamp-optional');
+      for (const [manager, name, extra] of ownPackages) {
+        for (const update of ['patch', 'minor', 'digest']) {
+          ownNonMajor(await effective(config, dependency(manager, name, update, extra)));
+        }
+        manualMajor(await effective(config, dependency(manager, name, 'major', extra)));
+      }
+      const image = await effective(config, dependency('dockerfile', 'quokkify/app', 'minor', { datasource: 'docker' }));
+      assert.equal(image.minimumReleaseAge, '7 days', 'A Docker Hub namespace is not an own package');
+      const lookalike = await effective(config, dependency('github-actions', 'notquokkify/tool', 'minor', { datasource: 'github-tags' }));
+      assert.equal(lookalike.minimumReleaseAge, '7 days');
     });
   }
 });
 
 test('opt-in hardening must come after the presets it hardens', { timeout: 30_000 }, async () => {
   const misordered = await resolve(['hardening/supply-chain', 'docker/default']);
-  const postgres = await effective(misordered, dependency('docker-compose', 'postgres', 'patch', { datasource: 'docker' }));
-  assert.equal(postgres.automerge, true, 'A later docker/default rule re-enables automerge; document the order');
+  const postgres = dependency('docker-compose', 'postgres', 'patch', { datasource: 'docker' });
+  assert.equal((await effective(misordered, postgres)).minimumReleaseAge, '3 days',
+    'A later docker/default rule restores the 3-day wait; document the order');
   const ordered = await resolve(['docker/default', 'hardening/supply-chain']);
-  assert.equal((await effective(ordered, dependency('docker-compose', 'postgres', 'patch', { datasource: 'docker' }))).automerge, false);
+  assert.equal((await effective(ordered, postgres)).minimumReleaseAge, '7 days');
 });
 
 // Renovate always processes vulnerability branches before all others (sortBranches),
@@ -410,11 +435,12 @@ test('opt-in hardening opens vulnerability fixes immediately, unthrottled and wi
     assert.equal(result.groupName, null, 'A fix is never held back by a group');
     assert.deepEqual(result.labels, ['security']);
   }
-  // Automerge is not forced: base already keeps a major fix manual, the preset
-  // newly keeps an action fix manual, and a library patch fix keeps automerging.
+  // Automerge is not forced: base keeps a major fix manual; every non-major fix,
+  // including one for an action, merges on green checks with no release-age wait.
   assert.equal((await vulnerabilityFix(config, ...fixes[2])).automerge, false, 'A major fix still needs review');
   assert.equal((await vulnerabilityFix(base, ...fixes[3])).automerge, true);
-  assert.equal((await vulnerabilityFix(config, ...fixes[3])).automerge, false, 'An action fix still needs review');
+  assert.equal((await vulnerabilityFix(config, ...fixes[3])).automerge, true, 'An action fix merges on green checks');
+  assert.equal((await vulnerabilityFix(config, ...fixes[3])).minimumReleaseAge, null);
   assert.equal((await vulnerabilityFix(config, ...fixes[0])).automerge, true, 'A library patch fix still automerges');
 });
 
