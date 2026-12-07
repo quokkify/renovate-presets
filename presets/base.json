@@ -16,6 +16,7 @@
   "automerge": false,
   "automergeType": "pr",
   "platformAutomerge": true,
+  "automergeStrategy": "squash",
   "prConcurrentLimit": 3,
   "branchConcurrentLimit": 3,
   "osvVulnerabilityAlerts": true,
@@ -87,6 +88,15 @@
       "matchManagers": ["dockerfile", "docker-compose"],
       "matchPackageNames": ["traefik"],
       "fetchChangeLogs": "off"
+    },
+    {
+      "description": "Merge non-major updates of quokkify's own Maven artifacts and GitHub repositories as soon as required checks pass, with no release-age wait; majors keep manual approval",
+      "matchDatasources": ["maven", "github-tags", "github-releases", "github-digest"],
+      "matchPackageNames": ["/^dev\\.quokkify(\\.|:)/", "/^quokkify\\//"],
+      "matchUpdateTypes": ["patch", "minor", "digest"],
+      "minimumReleaseAge": null,
+      "dependencyDashboardApproval": false,
+      "automerge": true
     }
   ]
 }

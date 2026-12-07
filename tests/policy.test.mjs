@@ -124,6 +124,41 @@ test('GitHub Actions inherit manual major and stable non-major gates, including 
   }
 });
 
+const ownPackages = [
+  ['gradle', 'dev.quokkify:q4j-core', { datasource: 'maven' }],
+  ['gradle', 'dev.quokkify.archgate:archgate-core', { datasource: 'maven' }],
+  ['gradle', 'dev.quokkify.archgate:dev.quokkify.archgate.gradle.plugin', { datasource: 'maven', depType: 'plugin' }],
+  ['github-actions', 'quokkify/allure-report-action', { datasource: 'github-tags' }],
+  ['github-actions', 'quokkify/allure-report-action', { datasource: 'github-digest' }],
+  ['custom.regex', 'quokkify/ci-kit', { datasource: 'github-releases' }],
+];
+const lookalikes = [
+  ['gradle', 'dev.quokkifyx:evil', { datasource: 'maven' }],
+  ['github-actions', 'notquokkify/tool', { datasource: 'github-tags' }],
+  ['dockerfile', 'quokkify/app', { datasource: 'docker' }],
+];
+function ownNonMajor(result) {
+  assert.equal(result.automerge, true);
+  assert.equal(result.dependencyDashboardApproval, false);
+  assert.equal(result.minimumReleaseAge, null);
+}
+
+test('own packages merge without a release-age wait; majors and lookalikes keep the normal gates', { timeout: 60_000 }, async () => {
+  for (const presets of [['base'], ['gradle/default', 'github-actions/default', 'docker/default']]) {
+    const config = await resolve(presets);
+    assert.equal(config.automergeStrategy, 'squash');
+    for (const [manager, name, extra] of ownPackages) {
+      for (const update of ['patch', 'minor', 'digest']) {
+        ownNonMajor(await effective(config, dependency(manager, name, update, extra)));
+      }
+      manualMajor(await effective(config, dependency(manager, name, 'major', extra)));
+    }
+    for (const [manager, name, extra] of lookalikes) {
+      safeNonMajor(await effective(config, dependency(manager, name, 'minor', extra)));
+    }
+  }
+});
+
 test('base and all composition orders preserve update policy across managers and scoped groups', { timeout: 120_000 }, async (t) => {
   const combinations = [['base'], ...permutations([
     'docker/default', 'npm/default', 'gradle/default', 'github-actions/default',
