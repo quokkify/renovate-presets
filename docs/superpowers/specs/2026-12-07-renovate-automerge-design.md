@@ -156,3 +156,10 @@ Independent of it; it can ship before or after. Two shared points:
 - Whether the Mend-hosted Renovate version accepts `minimumReleaseAgeBehaviour` inside
   `packageRules` exactly as tested with the pinned CLI version in `ci.yml`.
 - The order of repos in step 4.
+
+## Amendments after the final review
+
+- The dateless-digest rule lives in the base preset: base-only consumers could never merge digest updates otherwise.
+- The 7-day rules are scoped to patch, minor and digest updates.
+- Under hardening a non-major vulnerability fix of an execution-sensitive dependency (action, image, build plugin) now merges by itself with no release-age wait; this narrows the "no change to vulnerability handling" non-goal to the `vulnerabilityAlerts` block.
+- Patch and minor updates without a publish date stay manual.

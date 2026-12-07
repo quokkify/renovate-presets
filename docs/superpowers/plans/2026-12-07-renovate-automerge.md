@@ -291,11 +291,14 @@ Title `feat: merge non-major updates automatically after a release-age wait`. Th
 
 In `gh-pages-subdir-action`, open a PR that appends `#<branch name of the draft PR>` to every `github>quokkify/renovate-presets//…` entry in `.github/renovate.json`. Merge it, trigger a Renovate run from the Dependency Dashboard checkbox, and read the dashboard and the job log.
 
-Pass criteria, all four:
+Pass criteria, all seven:
 1. The log shows the presets resolved from the branch and no config error or warning about `minimumReleaseAgeBehaviour`.
 2. A pending GitHub Actions or Docker update shows the `renovate/stability-days` check pending with a 7-day age, and its PR body says automerge is enabled.
 3. A dateless digest update (if one is pending) is no longer held by `renovate/stability-days`.
 4. No major update lost its Dependency Dashboard approval gate.
+5. A Docker Hub image digest update either waits and then merges or merges on green checks; record which of the two happened.
+6. A `pinDigest` or major update of an action shows no stuck `renovate/stability-days` status.
+7. A digest update in a base-only repository merges once checks pass.
 
 If criterion 1 fails on `minimumReleaseAgeBehaviour`, move that option out of `packageRules` to the top level of the hardening preset, update the Task 2 assertions to expect `timestamp-optional` for every update type under hardening, and repeat the canary.
 
