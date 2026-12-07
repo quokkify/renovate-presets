@@ -285,7 +285,7 @@ This task changes shared presets and repository settings that other repositories
 
 - [ ] **Step 1: Open a draft PR in `renovate-presets`**
 
-Title `feat: merge non-major updates automatically after a release-age wait`. The description states the three behaviour changes (7-day wait instead of no automerge; own packages with no wait; dateless digests released) and the action-fix change from "Decisions made in this plan" item 3. CI (`renovate-config-validator` job) must be green.
+Title `feat!: merge dependency updates automatically after a release-age wait` (breaking marker). The description states: the change edits shared presets in place by the owner's decision; open non-major Renovate PRs in unpinned consumers will merge on the next run once their wait and checks pass; under hardening a non-major vulnerability fix of an action, image or build plugin merges by itself with no wait (owner to confirm); digest updates without a publish date merge on green checks in every consumer; and the list of what now merges with no human and no wait (own non-major packages including template and preset pins, dateless digests, lock-file maintenance, non-major vulnerability fixes). CI (`renovate-config-validator` job) must be green.
 
 - [ ] **Step 2: Canary**
 
@@ -296,11 +296,11 @@ Pass criteria, all seven:
 2. A pending GitHub Actions or Docker update shows the `renovate/stability-days` check pending with a 7-day age, and its PR body says automerge is enabled.
 3. A dateless digest update (if one is pending) is no longer held by `renovate/stability-days`.
 4. No major update lost its Dependency Dashboard approval gate.
-5. A Docker Hub image digest update either waits and then merges or merges on green checks; record which of the two happened.
-6. A `pinDigest` or major update of an action shows no stuck `renovate/stability-days` status.
-7. A digest update in a base-only repository merges once checks pass.
+5. A Docker Hub image digest update (if one is pending) either waits and then merges or merges on green checks; record which of the two happened.
+6. A `pinDigest` or major update of an action (if one is pending) shows no stuck `renovate/stability-days` status.
+7. A digest update (if one is pending) in a base-only repository merges once checks pass.
 
-If criterion 1 fails on `minimumReleaseAgeBehaviour`, move that option out of `packageRules` to the top level of the hardening preset, update the Task 2 assertions to expect `timestamp-optional` for every update type under hardening, and repeat the canary.
+If criterion 1 fails on `minimumReleaseAgeBehaviour` because the hosted app rejects the option inside `packageRules`, stop and ask the owner. Do not move it to the top level: that would release dateless patch and minor updates too.
 
 - [ ] **Step 3: Mark the PR ready, merge, and release `renovate-presets`**
 

@@ -52,8 +52,10 @@ Promotion order: merge and validate a change, observe selected pilot repositorie
 using the unpinned default-branch form, publish a release, then open updates to
 the stable consumers' explicit tags. Do not point stable consumers at an older
 release just to introduce pinning: it may omit the fixes being promoted.
-Renovate opens the tag change as a pull request: a non-major one merges by itself
-once the consumer's required checks pass, and a major one waits for approval.
+Where the `renovate-config` manager is enabled for the consumer, Renovate opens the
+tag change as a pull request: a non-major one merges by itself once the consumer's
+required checks pass, and a major one waits for approval. Elsewhere the pin is
+changed by hand.
 Leave only the selected pilots following `main`.
 
 ## Available presets
@@ -62,7 +64,7 @@ Leave only the selected pilots following `main`.
 
 | Preset | Path | Description |
 |---|---|---|
-| Base | `presets/base` | `config:best-practices` wrapper with `deps(<manager>)` semantic commit titles (for example `deps(github-actions)`, `deps(npm)`); custom regex managers use the lowercase dependency name without its organization, e.g. `deps(python)` or `deps(ci-kit)`, labels, security updates, automatic patch/minor/digest merges after 3 days of release stability (non-major updates of `dev.quokkify*` Maven artifacts and `quokkify/*` GitHub repositories merge without the 3-day wait), digest updates without a publish date merging once checks pass, checked PR automerge for lock-file maintenance, and the squash strategy for every Renovate automerge; major updates remain manual; disables Renovate's built-in Copier updates |
+| Base | `presets/base` | `config:best-practices` wrapper with `deps(<manager>)` semantic commit titles (for example `deps(github-actions)`, `deps(npm)`); custom regex managers use the lowercase dependency name without its organization, e.g. `deps(python)` or `deps(ci-kit)`, labels, security updates, automatic patch/minor/digest merges after 3 days of release stability (non-major updates of `dev.quokkify*` Maven artifacts and `quokkify/*` GitHub repositories merge without the 3-day wait), digest updates without a publish date merging once checks pass (patch and minor updates without one stay under "Pending Status Checks" on the Dependency Dashboard until released there), checked PR automerge for lock-file maintenance, and the squash strategy for every Renovate automerge; major updates remain manual; disables Renovate's built-in Copier updates |
 
 The base preset keeps `semanticCommitType: "deps"` as the default configuration and also extends Renovate's `:semanticCommitTypeAll(deps)` preset. The latter applies `deps` to every dependency update type, including production Maven/Gradle updates that Renovate otherwise classifies as `fix`; the explicit default remains for compatibility with consumers that override or inspect the base settings.
 
@@ -137,10 +139,11 @@ Effective behaviour on top of the base preset:
   preset. The transitive versions it pulls in pass no release-age check, because
   they are not updated one dependency at a time.
 - **Digests with no publish date** (GHCR, Quay, some action digests) merge once
-  checks pass; base releases them, and hardening inherits that. Under hardening,
+  checks pass; a digest with a publish date still waits. Base releases them, and
+  hardening inherits that. Under hardening,
   these do not wait 7 days: digests without a publish date, own packages
   (non-major), vulnerability fixes and lock-file maintenance.
-- **Version updates without a publish date.** A patch or minor update from a
+- **Version updates without a publish date** (base behaviour, not a hardening effect). A patch or minor update from a
   registry that gives Renovate no publish date (for example a GHCR or Quay tag) does
   not merge by itself; it stays under "Pending Status Checks" on the Dependency
   Dashboard until someone releases it there.
@@ -311,7 +314,9 @@ Renovate's own vulnerability package-rule generator, the effect of listing the
 preset too early, and branch names computed by Renovate's branch-name generator for
 the ReportPortal and Django groups. A guard test fails if any existing preset starts
 extending an opt-in preset, and another fails if the own-package rule in base and in
-hardening are not identical. These are configuration-policy tests;
+hardening are not identical. Two further tests cover the base-only release of digests
+without a publish date and the limit of the 7-day wait to patch, minor and digest
+updates. These are configuration-policy tests;
 required-check enforcement and actual merge execution remain platform concerns.
 The graph tests also verify tag inheritance through every shipped preset and
 continued unpinned pilot resolution. The filename gate reads Git's tracked index,
