@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.7.0](https://github.com/quokkify/renovate-presets/compare/v0.6.0...v0.7.0) (2026-12-08)
+
+
+### ⚠ BREAKING CHANGES
+
+* **presets:** merge dependency updates automatically after a wait ([#83](https://github.com/quokkify/renovate-presets/issues/83))
+
+### ✨ Features
+
+* **presets:** merge dependency updates automatically after a wait ([#83](https://github.com/quokkify/renovate-presets/issues/83)) ([5f1da03](https://github.com/quokkify/renovate-presets/commit/5f1da03153059287ce2dc938bad3aeb72d2af2db))
+
 ## [0.6.0](https://github.com/quokkify/renovate-presets/compare/v0.5.0...v0.6.0) (2026-11-21)
 
 <!-- project-toolkit:release-notes v2 -->
