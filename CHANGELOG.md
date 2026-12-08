@@ -1,5 +1,26 @@
 # Changelog
 
+## [0.7.0](https://github.com/quokkify/renovate-presets/compare/v0.6.0...v0.7.0) (2026-12-08)
+
+<!-- project-toolkit:release-notes v2 -->
+**At a glance:** ⚠️ 1 breaking · 1 internal
+
+### ⚠️ Breaking changes
+
+> [!WARNING]
+> **presets:** merge dependency updates automatically after a wait — Non-major dependency updates now merge by themselves: after 3 days, or after 7 days under `hardening/supply-chain` for updates that run in CI or the build. Own packages merge with no wait. Major updates still need approval on the Dependency Dashboard. ([#83](https://github.com/quokkify/renovate-presets/pull/83))
+>
+> 1. To keep the previous behaviour in a repository, pin the presets to `#v0.6.0` in `extends`, or set `"automerge": false` in that repository's own Renovate config.
+> 2. In every repository that should merge updates by itself, require at least one status check on the default branch and allow auto-merge in the repository settings; without a required check an update merges as soon as it is opened.
+
+<details><summary>Internal changes (1 PR)</summary>
+
+**Maintenance**
+
+- **template:** update shared project template ([#82](https://github.com/quokkify/renovate-presets/pull/82))
+
+</details>
+
 ## [0.6.0](https://github.com/quokkify/renovate-presets/compare/v0.5.0...v0.6.0) (2026-11-21)
 
 <!-- project-toolkit:release-notes v2 -->
