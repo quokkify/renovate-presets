@@ -172,10 +172,10 @@ Effective behaviour on top of the base preset:
 
 | Preset | Path | Description |
 |---|---|---|
-| Coupled stacks | `presets/grouping/coupled-stacks` | Moves stacks whose parts must change together in one branch: all `reportportal/*` Docker images, and the Django stack (`django`, `djangorestframework`, `django-cors-headers`, `whitenoise`) across every update type. |
+| Coupled stacks | `presets/grouping/coupled-stacks` | Moves stacks whose parts must change together in one branch: all `reportportal/*` Docker images, and the Django stack (`django`, `djangorestframework`, `django-cors-headers`, `whitenoise`) across every update type; Spring Boot (plugin, starters, parent) patches offered in their own branch next to a pending minor. |
 
-No existing preset extends it. Add it **last**, after `python/default` or
-`docker/default`, for the same rule-order reason as the hardening preset:
+No existing preset extends it. Add it **last**, after `python/default`,
+`gradle/default` or `docker/default`, for the same rule-order reason as the hardening preset:
 
 ```json
 {
@@ -204,6 +204,17 @@ No existing preset extends it. Add it **last**, after `python/default` or
   branches. This replaces the major-only `django stack major`
   group from `python/modules/grouping` for consumers that add the preset. A branch
   that contains a major still needs dashboard approval.
+- **Spring Boot**: Renovate's built-in `spring boot` group (`group:springBoot`,
+  part of `config:recommended`) gains `separateMinorPatch: true`. The rule covers
+  `org.springframework.boot` and `org.springframework.boot:*` on Maven: the Gradle
+  plugin, starters and `spring-boot-starter-parent`. A Boot patch lands in `patch-spring-boot`,
+  and the newest minor lands in `spring-boot`. Without this, Renovate offers only the newest
+  minor, so a project on 4.1.1 never sees 4.1.3 while 4.2.0 waits for a rate
+  limit or review. The Boot BOM also moves Spring Framework, Reactor, Jackson and
+  Netty, so a Boot patch is how their fixes reach the runtime. Do not pin those
+  libraries next to the Boot BOM: the dependency-management plugin re-pins any
+  that arrive transitively, so the pin is silently ignored. To move one ahead of
+  Boot, override its BOM property (for example `ext['jackson-bom.version']`).
 - Vulnerability fixes keep their own branch: Renovate's `vulnerabilityAlerts`
   defaults force `groupName: null`, so a security fix is never held back by its
   group. Combine with `hardening/supply-chain` so such fixes open immediately.

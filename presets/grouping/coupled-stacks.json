@@ -25,6 +25,14 @@
       "groupName": "django stack",
       "groupSlug": "django-stack",
       "separateMultipleMajor": false
+    },
+    {
+      "description": "Offer a Spring Boot patch release in its own branch next to a pending minor. Renovate's built-in group:springBoot already groups the plugin, starters and parent; groupName and groupSlug restate it for consumers that do not extend config:recommended. The Boot BOM moves Spring Framework, Reactor, Jackson and Netty with it, so a Boot patch is how their security fixes reach the runtime; it must not wait behind a minor that is still rate-limited or under review.",
+      "matchDatasources": ["maven"],
+      "matchPackageNames": ["org.springframework.boot", "org.springframework.boot:*"],
+      "groupName": "spring boot",
+      "groupSlug": "spring-boot",
+      "separateMinorPatch": true
     }
   ]
 }
