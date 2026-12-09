@@ -559,3 +559,35 @@ test('opt-in grouping still offers minors while a major is available, and joins 
   assert.deepEqual(await offeredBuckets(after, portal, 'docker', '5.11.0', portalVersions), ['major', 'non-major'],
     'ReportPortal minors stay offered; all major hops collapse into one bucket');
 });
+
+test('opt-in grouping offers a Spring Boot patch next to a pending minor, plugin and starters in one branch', { timeout: 30_000 }, async () => {
+  const plugin = dependency('gradle', 'org.springframework.boot', undefined,
+    { packageName: 'org.springframework.boot:org.springframework.boot.gradle.plugin', datasource: 'maven' });
+  const starter = dependency('gradle', 'org.springframework.boot:spring-boot-starter-webflux', undefined, { datasource: 'maven' });
+  const versions = ['4.1.2', '4.1.3', '4.2.0', '5.0.0'];
+
+  const before = withDefaults(await resolve(['gradle/default']));
+  assert.deepEqual(await offeredBuckets(before, plugin, 'maven', '4.1.1', versions), ['non-major', 'v5'],
+    'Without the preset only the newest minor is offered, so the patch waits behind it');
+
+  const config = withDefaults(await resolve(['gradle/default', 'grouping/coupled-stacks']));
+  for (const dep of [plugin, starter]) {
+    assert.deepEqual(await offeredBuckets(config, dep, 'maven', '4.1.1', versions), ['minor', 'patch', 'v5'],
+      `${dep.depName}: the patch must be offered on its own next to the minor`);
+  }
+  const at = (dep, updateType, newMajor, newMinor) => ({ ...dep, updateType, newMajor, newMinor,
+    depNameSanitized: dep.depName.replace(/[^a-z0-9]+/gi, '-').toLowerCase() });
+  for (const [updateType, newMinor, expected] of [['patch', 1, 'renovate/patch-spring-boot'], ['minor', 2, 'renovate/spring-boot']]) {
+    const branches = new Set();
+    for (const dep of [plugin, starter]) {
+      const result = await effective(config, at(dep, updateType, 4, newMinor));
+      assert.equal(result.groupName, 'spring boot');
+      safeNonMajor(result);
+      branches.add(await branchName(config, at(dep, updateType, 4, newMinor)));
+    }
+    assert.deepEqual([...branches], [expected], updateType);
+  }
+  manualMajor(await effective(config, at(plugin, 'major', 5, 0)));
+  assert.notEqual((await effective(config, at(dependency('gradle', 'org.springframework:spring-web', undefined), 'minor', 7, 1))).groupName,
+    'spring boot', 'Spring Framework artifacts are not part of the Boot group');
+});
