@@ -1,5 +1,23 @@
 # Changelog
 
+## [0.8.0](https://github.com/quokkify/renovate-presets/compare/v0.7.0...v0.8.0) (2026-12-11)
+
+<!-- project-toolkit:release-notes v2 -->
+**At a glance:** 1 new · 2 internal
+
+### ✨ New
+
+- **grouping:** offer Spring Boot patches next to a pending minor — With `grouping/coupled-stacks`, a Spring Boot patch release (for example 4.1.3) now opens in its own `patch-spring-boot` branch next to a pending minor. Before, only the newest minor was offered, so the patch and the Jackson and Netty fixes its BOM carries were held back. ([#85](https://github.com/quokkify/renovate-presets/pull/85))
+
+<details><summary>Internal changes (2 PRs)</summary>
+
+**Maintenance**
+
+- **template:** update shared project template ([#87](https://github.com/quokkify/renovate-presets/pull/87))
+- **workflows:** run the CI workflow on pushes to dev as well as main ([#88](https://github.com/quokkify/renovate-presets/pull/88))
+
+</details>
+
 ## [0.7.0](https://github.com/quokkify/renovate-presets/compare/v0.6.0...v0.7.0) (2026-12-08)
 
 <!-- project-toolkit:release-notes v2 -->
