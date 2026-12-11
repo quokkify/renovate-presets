@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.8.0](https://github.com/quokkify/renovate-presets/compare/v0.7.0...v0.8.0) (2026-12-11)
+
+
+### ✨ Features
+
+* **grouping:** offer Spring Boot patches next to a pending minor ([#85](https://github.com/quokkify/renovate-presets/issues/85)) ([8808515](https://github.com/quokkify/renovate-presets/commit/880851536c946d7fb88e73d850b2a6f58f084c65))
+
 ## [0.7.0](https://github.com/quokkify/renovate-presets/compare/v0.6.0...v0.7.0) (2026-12-08)
 
 <!-- project-toolkit:release-notes v2 -->
