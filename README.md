@@ -33,7 +33,7 @@ replace it with the released tag that includes the changes you want:
 
 Same-repository references inside presets use root-relative paths such as
 `/presets/base`. Renovate inherits the caller's tag through every nested preset,
-so a released configuration cannot silently pull modules from `main`. See
+so a released configuration cannot silently pull modules from the default branch. See
 [Renovate's relative preset documentation](https://docs.renovatebot.com/config-presets/#relative-preset-references).
 These relative references belong inside shared presets; consumer configuration
 must continue using the absolute `github>` form shown above.
@@ -41,9 +41,9 @@ must continue using the absolute `github>` form shown above.
 ### Blast radius
 
 Most consumers reference these presets without a tag, so they read the default
-branch: a change merged to `main` reaches every unpinned consumer on its next
+branch, `dev`: a change merged to `dev` reaches every unpinned consumer on its next
 Renovate run, all at once. Only consumers that pin a tag (`#vX.Y.Z`) wait for an
-explicit configuration update. Treat every merge to `main` as a fleet-wide rollout
+explicit configuration update. Treat every merge to `dev` as a fleet-wide rollout
 unless the consumers are pinned. New policy therefore ships as a separate opt-in
 preset that no existing preset extends, and it reaches a repository only when that
 repository adds it to its own `extends`.
@@ -56,7 +56,7 @@ Where the `renovate-config` manager is enabled for the consumer, Renovate opens 
 tag change as a pull request: a non-major one merges by itself once the consumer's
 required checks pass, and a major one waits for approval. Elsewhere the pin is
 changed by hand.
-Leave only the selected pilots following `main`.
+Leave only the selected pilots following `dev`.
 
 ## Available presets
 
